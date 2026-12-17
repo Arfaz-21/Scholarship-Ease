@@ -1,0 +1,51 @@
+﻿.ease {
+  @apply text-slate-800 text-sm min-w-0;
+  overflow-wrap: anywhere;
+}
+.ease .panel {
+  @apply bg-white border border-slate-200 shadow-sm rounded-2xl p-5 mb-4 min-w-0;
+}
+.ease h2 {
+  @apply text-xl font-bold mb-3;
+}
+.ease h3 {
+  @apply text-lg font-semibold mb-3;
+}
+.ease label,
+.ease summary {
+  @apply font-medium cursor-pointer;
+}
+.ease button {
+  @apply inline-flex gap-2 items-center justify-center bg-white border text-slate-800 font-medium rounded-xl px-3 py-2 hover:bg-slate-100 disabled:opacity-50 disabled:cursor-not-allowed;
+}
+.ease button.primary,
+.ease button[aria-current] {
+  @apply bg-primary-700 text-white hover:bg-primary-800;
+}
+.ease button.stat {
+  @apply flex-col items-start p-4 text-left;
+}
+.ease .row {
+  @apply flex items-center gap-2 flex-wrap justify-between border-t mt-3 pt-3;
+}
+.ease input:not([type='checkbox']):not([type='radio']),
+.ease select,
+.ease textarea {
+  @apply block bg-white border border-slate-300 rounded-lg w-full p-2 mt-1 font-normal;
+}
+.ease :focus-visible {
+  @apply outline outline-2 outline-offset-2 outline-blue-600;
+}
+.ease a {
+  @apply underline text-primary-700;
+}
+.ease small {
+  @apply text-xs text-slate-600;
+}
+.ease progress {
+  @apply w-full accent-teal-700 h-3;
+}
+.ease fieldset,
+.ease label {
+  min-width: 0;
+}
