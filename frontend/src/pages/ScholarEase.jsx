@@ -10,7 +10,8 @@ import Spinner from '../components/common/Spinner'
 import { Conflicts } from '../features/scholar/Conflicts'
 import './scholar.css'
 
-export default function ScholarEase() {
+export default function ScholarEase({ intent, guest, forget, back } = {}) {
+  const [offer, setOffer] = useState(false)
   const [examples, showExamples] = useState(false)
   const [token, setToken] = useState('')
   const [data, setData] = useState()
@@ -23,6 +24,8 @@ export default function ScholarEase() {
   const [progress, setProgress] = useState(null)
   const auth = (t) => ({ Authorization: 'Bearer ' + t })
   function clear() {
+    setOffer(false)
+    if (token) forget?.()
     showExamples(false)
     setRegister(false)
     setData(null)
@@ -65,6 +68,25 @@ export default function ScholarEase() {
       )
       const s = await refresh(r.token)
       setToken(r.token)
+      if (s.admin || !intent) forget?.()
+      if (intent && !s.admin) {
+        const target = s.awards.find((a) => a.id === intent && !a.demo)
+        if (
+          target &&
+          (target.guidance ||
+            (target.opens <= s.today && s.today <= target.deadline))
+        ) {
+          select(intent)
+          setOffer(true)
+          go('Details')
+          return
+        }
+        tell(
+          'This listing is unavailable or its window changed. Browse current opportunities.',
+        )
+        go('Discover')
+        return
+      }
       go(s.admin ? 'Catalogue' : s.onboard ? 'Overview' : 'Documents')
     })
   }
@@ -90,6 +112,10 @@ export default function ScholarEase() {
         return
       }
       await refresh()
+      if (url.startsWith('/finder/resume/')) {
+        setOffer(false)
+        forget?.()
+      }
       if (url === '/documents' && method === 'post') choose(response.data.kind)
       if (next) go(next)
       tell(message)
@@ -163,6 +189,7 @@ export default function ScholarEase() {
                 : 'Processing locally…'}
           </div>
         )}
+        {!data && back && <button onClick={back}>Back to finder</button>}
         <fieldset disabled={busy} className="min-w-0">
           {!data ? (
             <form
@@ -170,6 +197,12 @@ export default function ScholarEase() {
               className="panel max-w-md mx-auto mt-10 grid gap-4"
             >
               <h2>{register ? 'Create a student account' : 'Welcome back'}</h2>
+              {intent && (
+                <p>
+                  Sign in to continue with the selected scholarship. You can
+                  review your answers before saving them.
+                </p>
+              )}
               <p>
                 Use fictional information and synthetic documents only. Your
                 session lasts one hour. Sign in again after refreshing the
@@ -264,6 +297,66 @@ export default function ScholarEase() {
               {page === 'Profile' && <Profile key={data.rev} />}
               {['Saved', 'Discover', 'Tracker'].includes(page) && (
                 <Discover key={page} />
+              )}
+              {offer && page === 'Details' && award && award.id === intent && (
+                <section className="panel mb-4">
+                  <h2>Continue with {award.name}</h2>
+                  <p>
+                    Save this listing and fill only empty profile fields.
+                    Existing answers win. Your income range is never saved as an
+                    exact income.
+                  </p>
+                  <ul className="my-3">
+                    {['year', 'course', 'category', 'gender', 'income']
+                      .filter((k) => guest?.[k] != null && guest[k] !== 'Other')
+                      .map((k) => (
+                        <li key={k}>
+                          {k} · {guest[k]}{' '}
+                          {data.profile[k] != null &&
+                            ' (keeping ' + data.profile[k] + ')'}
+                        </li>
+                      ))}
+                    {Object.entries(award.questions).map(([key, q]) => {
+                      const answer =
+                        key === 'domicile'
+                          ? guest?.domicile
+                          : key === 'degree' && guest?.level === 'UG'
+                            ? true
+                            : key === 'girl' && guest?.gender
+                              ? guest.gender === 'Female'
+                              : guest?.responses?.[intent + '/' + key]
+                      return answer === undefined ? null : (
+                        <li key={key}>
+                          {q} · {answer ? 'Yes' : 'No'}
+                        </li>
+                      )
+                    })}
+                  </ul>
+                  <div className="row">
+                    <button
+                      className="primary"
+                      onClick={() =>
+                        change(
+                          'post',
+                          '/finder/resume/' + intent,
+                          guest || {},
+                          'Details',
+                          'Saved. Check your updated eligibility and document checklist below.',
+                        )
+                      }
+                    >
+                      Confirm and save
+                    </button>
+                    <button
+                      onClick={() => {
+                        setOffer(false)
+                        forget?.()
+                      }}
+                    >
+                      Continue without importing
+                    </button>
+                  </div>
+                </section>
               )}
               {page === 'Details' && award && <Details />}
               {['Form', 'Preview'].includes(page) && award && (

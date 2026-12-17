@@ -153,7 +153,7 @@ class ScholarTests(unittest.TestCase):
             len(
                 self.c.get(self.base + "/snapshot?include_demo=false").json()["awards"]
             ),
-            4,
+            14,
         )
         self.assertTrue(
             self.put(

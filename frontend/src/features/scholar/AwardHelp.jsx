@@ -11,7 +11,7 @@ export function compareMatch(a, b, today) {
     rank(a, today) - rank(b, today) ||
     Number(a.opens > today) - Number(b.opens > today) ||
     b.readiness - a.readiness ||
-    a.deadline.localeCompare(b.deadline) ||
+    (a.deadline || '9999').localeCompare(b.deadline || '9999') ||
     b.amount - a.amount ||
     a.id.localeCompare(b.id)
   )
@@ -22,12 +22,12 @@ export function lookup(a, query) {
     [
       /deadline|opens?|closes?|dates?|when|last day/i,
       'Application window',
-      a.opens + ' – ' + a.deadline,
+      a.guidance ? 'Check the current notice' : a.opens + ' – ' + a.deadline,
     ],
     [
       /amount|money|benefit|how much|value/i,
       'Award amount',
-      money(a.amount) + ' ' + (a.amount_note || ''),
+      (a.amount ? money(a.amount) : 'Variable') + ' ' + (a.amount_note || ''),
     ],
     [
       /eligib|qualify|criteria|requirements?/i,

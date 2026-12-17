@@ -216,6 +216,23 @@ class Schema(BaseModel):
     )
 
 
+def category_code(value):
+    key = (
+        re.sub(r"[\s.-]", "", str(value).upper())
+        .removeprefix("CATEGORY")
+        .removeprefix("CAT")
+    )
+    return {
+        "1": "I",
+        "2A": "IIA",
+        "2B": "IIB",
+        "3A": "IIIA",
+        "3B": "IIIB",
+        "SCHEDULEDCASTE": "SC",
+        "SCHEDULEDTRIBE": "ST",
+    }.get(key, key)
+
+
 class Rule(Schema):
     field: str
     op: Literal["min", "max", "in"]
@@ -240,6 +257,8 @@ class Rule(Schema):
         if self.op == "in":
             if self.field in LIMITS:
                 return float(value) in map(float, self.values)
+            if self.field == "category":
+                return category_code(value) in {category_code(x) for x in self.values}
             return value.casefold() in [x.casefold() for x in self.values]
         limit = float(self.values[0])
         return value >= limit if self.op == "min" else value <= limit
@@ -269,8 +288,15 @@ class Award(Schema):
     sector: Literal["Government", "Private", "Institutional", "NGO"]
     description: str
     amount: int = Field(ge=0)
-    opens: date
-    deadline: date
+    opens: date | None
+    deadline: date | None
+    jurisdiction: Literal["National", "Karnataka"] = "National"
+    levels: list[str] = []
+    institute_deadline: date | None = None
+    correction_deadline: date | None = None
+    category_income_limits: dict[str, int] = {}
+    guidance: bool = False
+    overlap: str | None = None
     portal: HttpUrl
     source: HttpUrl
     verified: date | None = None
@@ -287,9 +313,12 @@ class Award(Schema):
 
     @model_validator(mode="after")
     def check(self):
-        if self.opens > self.deadline or any(
-            u.scheme != "https" or u.username for u in (self.portal, self.source)
-        ):
+        if self.guidance:
+            if self.deadline or self.opens or self.demo:
+                raise ValueError("Guidance entries have no confirmed window")
+        elif not self.opens or not self.deadline or self.opens > self.deadline:
+            raise ValueError("Check application window")
+        if any(u.scheme != "https" or u.username for u in (self.portal, self.source)):
             raise ValueError("Check dates and HTTPS links")
         if self.faq and (self.faq.scheme != "https" or self.faq.username):
             raise ValueError("Invalid FAQ URL")
@@ -401,7 +430,21 @@ def validate_input(f, v):
         return False
 
 
+def applicable_rules(a, profile):
+    limits = a.category_income_limits
+    if not limits:
+        return a.rules
+    category = category_code(profile.get("category", ""))
+    limit = next(
+        (value for key, value in limits.items() if category_code(key) == category),
+        max(limits.values()),
+    )
+    return [*a.rules, Rule(field="income", op="max", values=[str(limit)])]
+
+
 def evaluate(a, state, today):
+    if a.category_income_limits:
+        a = a.model_copy(update={"rules": applicable_rules(a, state["profile"])})
     p = dict(state["profile"])
     if p.get("dob"):
         birth = date.fromisoformat(p["dob"])
@@ -422,7 +465,7 @@ def evaluate(a, state, today):
     checks.extend(responses.values())
     eligibility = (
         "Applications Closed"
-        if today > a.deadline
+        if a.deadline and today > a.deadline
         else (
             "Not Eligible"
             if False in checks
@@ -507,6 +550,7 @@ def evaluate(a, state, today):
     ready = (
         a.demo
         and eligibility == "Potentially Eligible"
+        and a.opens
         and today >= a.opens
         and count == len(required)
         and all(f["valid"] and not f["conflict"] for f in fields)

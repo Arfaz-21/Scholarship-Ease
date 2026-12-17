@@ -44,7 +44,7 @@ def student_snapshot(state, awards, revision, include_demo):
             alerts.append(f"Matching opportunity · {name}")
         if not a["work"] or a["eligibility"] == "Applications Closed":
             continue
-        if a["deadline"] <= (today + timedelta(days=30)).isoformat():
+        if a["deadline"] and a["deadline"] <= (today + timedelta(days=30)).isoformat():
             alerts.append(f"{name} closes {a['deadline']}")
         if a["missing"]:
             alerts.append(f"{name} needs attention for {a['missing']} documents")

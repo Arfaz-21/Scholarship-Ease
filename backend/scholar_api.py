@@ -21,7 +21,8 @@ from fastapi import (
 )
 from pydantic import BaseModel, Field, ValidationError
 
-from national_awards import national_awards
+from karnataka_awards import karnataka_awards
+from national_awards import additional_national, national_awards, route_metadata
 from scholar_extract import extract, pages
 from scholar_rules import (
     DOCS,
@@ -87,7 +88,12 @@ def init():
         CREATE TABLE IF NOT EXISTS attempts(client TEXT, stamp REAL);
         """
         )
-        for a in [*demos(), *national_awards()]:
+        for a in [
+            *demos(),
+            *national_awards(),
+            *additional_national(),
+            *karnataka_awards(),
+        ]:
             db.execute(
                 "INSERT OR IGNORE INTO catalogue VALUES (?,?)",
                 (a.id, a.model_dump_json()),
@@ -217,7 +223,7 @@ def delete(u=Depends(student)):
 def snapshot(u=Depends(current), include_demo: bool = True):
     with database() as db:
         awards = [
-            Award.model_validate_json(r[0])
+            route_metadata(Award.model_validate_json(r[0]))
             for r in db.execute("SELECT record FROM catalogue")
         ]
     if u["admin"]:

@@ -68,7 +68,7 @@ export function Discover() {
       if (
         a.amount < Number(f.minimum_amount || 0) ||
         a.readiness < Number(f.minimum_readiness || 0) ||
-        (f.closing_by && a.deadline > f.closing_by)
+        (f.closing_by && (!a.deadline || a.deadline > f.closing_by))
       )
         return false
       return ['state', 'course'].every(
@@ -92,7 +92,7 @@ export function Discover() {
             ? b.readiness - a.readiness
             : Number(a.deadline < data.today) -
                 Number(b.deadline < data.today) ||
-              a.deadline.localeCompare(b.deadline),
+              (a.deadline || '9999').localeCompare(b.deadline || '9999'),
     )
   return (
     <>
@@ -159,9 +159,15 @@ export function Discover() {
             <h3>{a.name}</h3>
             <div className="row">
               <strong className="text-teal-800 text-xl">
-                {money(a.amount)} {!a.demo && <small>{a.amount_note}</small>}
+                {a.amount ? money(a.amount) : 'Variable'}{' '}
+                {!a.demo && <small>{a.amount_note}</small>}
               </strong>
-              {a.deadline < data.today ? 'Closed' : 'Closes'} {a.deadline}
+              {a.guidance
+                ? 'Check current notice'
+                : a.deadline < data.today
+                  ? 'Closed'
+                  : 'Closes'}{' '}
+              {a.deadline}
             </div>
             <p className="font-semibold my-2">{a.eligibility}</p>
             {!a.demo ? (
@@ -298,12 +304,14 @@ export function Details() {
           {a.provider}
         </small>
         <h2>
-          {a.name} · {money(a.amount)}{' '}
+          {a.name} · {a.amount ? money(a.amount) : 'Variable'}{' '}
           {!a.demo && <small>{a.amount_note}</small>}
         </h2>
         <p>{a.description}</p>
         <p>
-          {a.opens} – {a.deadline}
+          {a.guidance
+            ? 'Application dates unconfirmed'
+            : a.opens + ' – ' + a.deadline}
         </p>
         <p className="my-3">{a.instructions}</p>
         <a href={a.source} target="_blank" rel="noreferrer">
@@ -311,11 +319,14 @@ export function Details() {
         </a>{' '}
         · {a.verified || 'Unverified example'}
         <Portal a={a} />
+        {a.overlap && <p>{a.overlap}</p>}
         <AwardHelp key={a.id} award={a} />
         <div className="row">
-          <button className="primary" onClick={() => go('Form')}>
-            Prepare demo form
-          </button>
+          {a.fields.length > 0 && (
+            <button className="primary" onClick={() => go('Form')}>
+              {a.demo ? 'Prepare demo form' : 'Prepare private draft'}
+            </button>
+          )}
           <button onClick={() => work(a, { saved: !a.work.saved })}>
             {a.work.saved ? 'Unsave' : 'Save scholarship'}
           </button>
@@ -327,7 +338,12 @@ export function Details() {
           <>
             <Summary a={a} />
             <p>
-              Rules checked {a.verified}. Dates reflect the published schedule.
+              Source reviewed {a.verified}.{' '}
+              {a.guidance
+                ? 'Check the latest department conditions.'
+                : a.institute_deadline
+                  ? 'Institute verification by ' + a.institute_deadline + '.'
+                  : ''}
               Confirm any changes on the provider portal.
             </p>
             {a.faq && (
@@ -445,7 +461,8 @@ export function Application() {
     <>
       <section className="panel">
         <h2>
-          {a.name} · Demo {preview ? 'preview' : 'application'}
+          {a.name} · {a.demo ? 'Demo' : 'Private'}{' '}
+          {preview ? 'preview' : 'application'}
         </h2>
         <p>
           This practice form is unofficial. Nothing is submitted to a provider.

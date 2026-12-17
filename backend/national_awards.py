@@ -1,7 +1,8 @@
 """Reviewed snapshots, keyed by academic year and application route."""
 
 from datetime import date
-from scholar_rules import Award, Rule, Requirement, Input
+
+from scholar_rules import Award, Input, Requirement, Rule
 
 NSP = "https://scholarships.gov.in/All-Scholarships"
 PDF = "https://scholarships.gov.in/public/schemeGuidelines/"
@@ -96,3 +97,104 @@ def national_awards():
             documents=[Requirement(kind="Income")],
             form=[*personal, income],
         )
+
+
+def additional_national():
+    common = dict(
+        demo=False,
+        sector="Government",
+        verified=date(2026, 12, 17),
+        deadline=date(2026, 12, 31),
+        portal=NSP,
+        cycle="2026–27",
+        instructions="Check the NSP specifications and required evidence. Submit on NSP and follow up with your institute.",
+        form=[
+            Input(key="applicant_name", source="name"),
+            Input(key="annual_income", source="income", type="number"),
+        ],
+        documents=[Requirement(kind="Income")],
+    )
+    for family, code in [("Saksham", "2012"), ("Swanath", "3039")]:
+        sak = family == "Saksham"
+        yield Award(
+            **common,
+            id=family.lower() + "-2026-degree",
+            name="AICTE " + family + " · Technical degree",
+            provider="AICTE",
+            opens=date(2026, 6, 1),
+            source=PDF + f"AICTE/AICTE_{code}_G.pdf",
+            amount=50000,
+            levels=["UG"],
+            description="Technical degree support for students with benchmark disabilities."
+            if sak
+            else "Technical degree support for students facing qualifying family circumstances.",
+            rules=[
+                Rule(field="income", op="max", values=["800000"]),
+                Rule(
+                    field="year",
+                    op="in",
+                    values=["1", "2"] if sak else ["1", "2", "3", "4"],
+                ),
+            ],
+            questions=(
+                {
+                    "disability": "Do you have a certified disability of at least 40%?",
+                    "entry": "Were you admitted this year to an AICTE-approved technical degree in first year or second-year lateral entry?",
+                    "gap": "Was the gap after your qualifying examination at most two years?",
+                    "support": "Are you free of other financial assistance including stipends, salaries and scholarships?",
+                }
+                if sak
+                else {
+                    "regular": "Are you in a regular AICTE-approved technical degree at an approved institution?",
+                    "circumstances": "Does at least one Swanath condition apply (orphan, COVID-19 loss of a parent, eligible service martyr’s ward, or qualifying parental critical illness or accident under clause 2)?",
+                    "support": "Are you free of other scholarships, stipends and financial assistance?",
+                }
+            ),
+        )
+    yield Award(
+        **common,
+        id="depwd-2026-postmatric",
+        name="Post-Matric Scholarship for Students with Disabilities",
+        provider="Department of Empowerment of Persons with Disabilities",
+        opens=date(2026, 7, 25),
+        source="https://depwd.gov.in/en/scholarship-post-matric/",
+        amount=0,
+        amount_note="Fees and allowances vary",
+        description="Support for fees, books, disability-related needs and maintenance. Rates depend on the course and living arrangements.",
+        levels=["PUC", "Diploma", "UG", "PG"],
+        rules=[Rule(field="income", op="max", values=["250000"])],
+        questions={
+            "indian": "Are you an Indian national?",
+            "disability": "Do you have a certified disability of at least 40%?",
+            "udid": "Do you have both a UDID card and Aadhaar?",
+            "support": "Are you free of another post-matric scholarship or stipend?",
+        },
+    )
+
+
+def route_metadata(a):
+    """Supply missing route metadata on read without replacing local catalogue edits."""
+    if a.demo or a.jurisdiction != "National" or a.cycle != "2026–27":
+        return a
+    levels = {
+        "csss-2026-fresh": ["UG"],
+        "csss-2026-renewal": ["UG", "PG"],
+        "pragati-2026-degree": ["UG"],
+        "pragati-2026-diploma": ["Diploma"],
+        "saksham-2026-degree": ["UG"],
+        "swanath-2026-degree": ["UG"],
+        "depwd-2026-postmatric": ["PUC", "Diploma", "UG", "PG"],
+    }
+    if a.id in levels:
+        a.levels = a.levels or levels[a.id]
+        if a.deadline == date(2026, 12, 31):
+            a.institute_deadline = a.institute_deadline or date(2027, 1, 15)
+            a.correction_deadline = a.correction_deadline or date(2027, 1, 15)
+        a.overlap = a.overlap or (
+            "Other scholarships and fee reimbursement are restricted."
+            if a.id.startswith("csss")
+            else "Another post-matric scholarship or stipend is restricted."
+            if a.id.startswith("depwd")
+            else "Check restrictions on other financial assistance before accepting."
+        )
+    return a

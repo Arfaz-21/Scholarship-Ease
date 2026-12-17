@@ -12,7 +12,7 @@ test('register, upload, compare, sign out and recover saved documents', async ({
     await page.locator('[name=username]').fill(username)
     await page.locator('[name=password]').fill('synthetic-test-pass')
   }
-  await page.goto('/scholarship')
+  await page.goto('/scholarship/workspace')
   await button('Create account').click()
   await credentials()
   await button('Register').click()
@@ -56,7 +56,7 @@ test('one combined certificate reads its own RD and recalculates dates', async (
   page,
 }) => {
   const button = (name) => page.getByRole('button', { name, exact: true })
-  await page.goto('/scholarship')
+  await page.goto('/scholarship/workspace')
   await button('Create account').click()
   await page.locator('[name=username]').fill('combo' + Date.now())
   await page.locator('[name=password]').fill('synthetic-test-pass')

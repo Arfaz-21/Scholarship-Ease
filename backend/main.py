@@ -7,6 +7,7 @@ from fastapi.responses import JSONResponse
 from starlette.formparsers import MultiPartParser
 
 import scholar_api as ease
+from scholar_finder import router as finder_router
 
 MultiPartParser.spool_max_size = 5300000
 MultiPartParser.max_file_size = 5300000
@@ -50,6 +51,7 @@ async def health_check():
 
 
 app.include_router(ease.router)
+app.include_router(finder_router)
 
 
 @app.exception_handler(RequestValidationError)

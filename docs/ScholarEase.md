@@ -1,6 +1,21 @@
 # ScholarEase
 
-React Router opens the same student workspace at /onboarding and /scholarship. The page owns navigation and session state. Components under frontend/src/features/scholar render documents, evidence, profile, awards and catalogue administration. The API client and session context live in session.js.
+Open /scholarship to start the guest finder. /scholarship/workspace and /onboarding open the existing login directly. /scholarship/apply/:awardId keeps only the public award identifier in the URL. Set VITE_SCHOLAR_FINDER=off and rebuild to restore the login-first entry. Restart the backend to seed newly added catalogue IDs. Existing records are preserved with INSERT OR IGNORE.
+
+## Guest matching
+
+Try UG, B.Tech / BE, year 1, up to ₹1 lakh and II-A. Refine domicile and gender, then open a card to answer its optional conditions. The category and band narrow the results. Missing information remains unknown. The finder orders open potential matches and category-specific SSP leads ahead of less certain results, then considers the share of conditions met, date and amount. A condition count is not a probability. Compare up to three routes. Apply now opens the private preparation workspace. A confirmed import fills empty fields only. The income band never becomes an exact profile value. After verifying documents, review conditions again before applying on the provider portal.
+
+The FastAPI finder endpoints live under /api/v1/ease/finder. Public GET /catalogue and GET /awards/{id} return projected records. POST /matches evaluates optional answers without writing an account, application or document. POST /resume/{id} requires student authentication and the current revision. Guest answers are React memory only, cleared on refresh, leaving the finder, explicit reset, sign-out or 15 minutes of inactivity. Avoid logging request bodies in deployment.
+
+## 2026–27 catalogue review
+
+- [NSP listings](https://scholarships.gov.in/All-Scholarships) provide application and verification windows. Existing CSSS and Pragati routes retain their IDs. The degree routes for [Swanath](https://scholarships.gov.in/public/schemeGuidelines/AICTE/AICTE_3039_G.pdf) and [Saksham](https://scholarships.gov.in/public/schemeGuidelines/AICTE/AICTE_2012_G.pdf) and the [disability post-matric route](https://depwd.gov.in/en/scholarship-post-matric/) are additional entries. Variable amounts are described, never presented as guaranteed payouts.
+- Karnataka entries are planning guidance. Dates are unset and must be checked on [SSP](https://ssp.postmatric.karnataka.gov.in/). See the [department handbook](https://cdn.s3waas.gov.in/s32ca65f58e35d9ad45bf7f3ae5cfd08f1/uploads/2026/06/17807349367043.pdf#page=22) and [state programme directory](https://negd.gov.in/isl/Directory/statedata/391). SC and ST maintenance guidance does not establish eligibility for a higher fee-only cap. Minority and Brahmin listings require programme-specific verification. The Arya Vysya [Arivu reference](https://kla.kar.nic.in/council/house/Paperlaid/147/79.pdf#page=92) describes a loan, excluded from recommended scholarships.
+- To publish a dated route, review its notice, use a cycle-specific ID, set guidance to false, record dates and evidence, and review before admin publication. Deactivate superseded guidance. Updating seed code alone never overwrites existing catalogue data.
+
+## Workspace
+ The page owns navigation and session state. Components under frontend/src/features/scholar render documents, evidence, profile, awards and catalogue administration. The API client and session context live in session.js.
 
 FastAPI mounts scholar_api.py at /api/v1/ease. It manages account sessions, encrypted records, document storage, revision checks and catalogue writes. scholar_snapshot.py builds student responses, scholar_rules.py evaluates awards, and scholar_review.py compares student names, dates of birth and gender. Differences are advisory. Review the original files and correct entries in Documents. No comparison automatically overwrites a profile or changes eligibility.
 

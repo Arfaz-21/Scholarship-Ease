@@ -21,8 +21,8 @@ jobs:
         working-directory: backend
         run: |
           python -m pip install -r requirements-dev.txt
-          python -m ruff check main.py scholar*.py benchmark_scholar.py test_review.py
-          python -m pytest -q --cov=scholar_api --cov=scholar_ai --cov=scholar_review --cov=scholar_snapshot --cov=scholar_extract --cov=scholar_rules --cov=scholar_layout --cov-fail-under=85
+          python -m ruff check main.py scholar*.py benchmark_scholar.py test_review.py test_finder.py karnataka_awards.py national_awards.py
+          python -m pytest -q --cov=scholar_finder --cov=scholar_api --cov=scholar_ai --cov=scholar_review --cov=scholar_snapshot --cov=scholar_extract --cov=scholar_rules --cov=scholar_layout --cov-fail-under=85
           python benchmark_scholar.py --auto
       - name: React and browser checks
         working-directory: frontend
